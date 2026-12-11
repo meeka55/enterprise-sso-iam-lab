@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IAM Audit Dashboard</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #0b1120;
+            --panel: #141e30;
+            --border: #29374d;
+            --text: #e7edf7;
+            --muted: #91a0b7;
+            --accent: #60a5fa;
+            --green: #34d399;
+            --red: #fb7185;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 32px;
+            background: var(--bg);
+            color: var(--text);
+            font-family: Inter, system-ui, sans-serif;
+        }
+
+        main { max-width: 1200px; margin: auto; }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        h1 { margin: 0; font-size: 26px; }
+        .subtitle { color: var(--muted); margin-top: 7px; }
+
+        .admin-label {
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 8px 13px;
+            color: var(--green);
+            font-size: 12px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+
+        .card, .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+
+        .card { padding: 20px; }
+        .card p { color: var(--muted); margin: 0 0 12px; }
+        .card strong { font-size: 28px; }
+
+        .panel { padding: 22px; margin-bottom: 20px; }
+
+        h2 { font-size: 17px; margin: 0 0 18px; }
+
+        .filters {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr) auto;
+            gap: 12px;
+        }
+
+        input, select, button {
+            min-width: 0;
+            padding: 11px;
+            border-radius: 7px;
+            border: 1px solid var(--border);
+            background: #0d1728;
+            color: var(--text);
+        }
+
+        button {
+            cursor: pointer;
+            background: #1d4ed8;
+            border-color: #1d4ed8;
+        }
+
+        button:disabled { opacity: .4; cursor: not-allowed; }
+
+        .table-wrap { overflow-x: auto; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 13px;
+        }
+
+        th, td {
+            padding: 14px 12px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        th { color: var(--muted); font-weight: 500; }
+
+        .status {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 20px;
+            font-size: 11px;
+        }
+
+        .success { color: var(--green); background: #064e3b55; }
+        .denied, .failure { color: var(--red); background: #7f1d1d55; }
+
+        .pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-top: 18px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .pagination div { display: flex; gap: 8px; }
+
+        #message { color: var(--muted); margin-top: 12px; }
+
+        @media (max-width: 760px) {
+            body { padding: 18px; }
+            .stats { grid-template-columns: 1fr; }
+            .filters { grid-template-columns: 1fr 1fr; }
+            header { align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <div>
+            <h1>IAM Audit Dashboard</h1>
+            <div class="subtitle">Identity and access activity monitoring</div>
+        </div>
+        <div class="admin-label">IAM ADMINISTRATOR</div>
+    </header>
+
+    <section class="stats">
+        <div class="card">
+            <p>Matching events</p>
+            <strong id="total">—</strong>
+        </div>
+        <div class="card">
+            <p>Successful events</p>
+            <strong id="successCount">—</strong>
+        </div>
+        <div class="card">
+            <p>Denied / failed events</p>
+            <strong id="failureCount">—</strong>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Filter audit events</h2>
+        <form id="filters" class="filters">
+            <select id="eventType">
+                <option value="">All event types</option>
+                <option value="authentication">Authentication</option>
+                <option value="authorization">Authorization</option>
+            </select>
+            <select id="outcome">
+                <option value="">All outcomes</option>
+                <option value="success">Success</option>
+                <option value="denied">Denied</option>
+                <option value="failure">Failure</option>
+            </select>
+            <input id="startDate" type="datetime-local" aria-label="Start date">
+            <input id="endDate" type="datetime-local" aria-label="End date">
+            <button type="submit">Apply filters</button>
+        </form>
+        <p id="message" role="status">Loading audit events...</p>
+    </section>
+
+    <section class="panel">
+        <h2>Recent audit events</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Timestamp (UTC)</th>
+                        <th>Event</th>
+                        <th>Outcome</th>
+                        <th>Action</th>
+                        <th>Role</th>
+                    </tr>
+                </thead>
+                <tbody id="events">
+                    <tr><td colspan="6">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="pagination">
+            <span id="pageInfo">Page 1</span>
+            <div>
+                <button id="previous" type="button" disabled>Previous</button>
+                <button id="next" type="button" disabled>Next</button>
+            </div>
+        </div>
+    </section>
+</main>
+
+<script>
+    const state = { page: 1, pageSize: 20, total: 0 };
+
+    const element = id => document.getElementById(id);
+
+    function cell(value) {
+        const td = document.createElement("td");
+        td.textContent = value ?? "—";
+        return td;
+    }
+
+    function renderRows(items) {
+        const tbody = element("events");
+        tbody.replaceChildren();
+
+        if (!items.length) {
+            const row = document.createElement("tr");
+            const td = cell("No audit events found.");
+            td.colSpan = 6;
+            row.appendChild(td);
+            tbody.appendChild(row);
+            return;
+        }
+
+        for (const item of items) {
+            const row = document.createElement("tr");
+            row.appendChild(cell(item.id));
+            row.appendChild(cell(item.timestamp));
+            row.appendChild(cell(item.event_type));
+
+            const outcome = document.createElement("td");
+            const badge = document.createElement("span");
+            badge.className = "status " + (
+                ["success", "denied", "failure"].includes(item.outcome)
+                    ? item.outcome : ""
+            );
+            badge.textContent = item.outcome;
+            outcome.appendChild(badge);
+            row.appendChild(outcome);
+
+            row.appendChild(cell(item.action));
+            row.appendChild(cell(item.role));
+            tbody.appendChild(row);
+        }
+    }
+
+    async function loadEvents() {
+        const params = new URLSearchParams({
+            page: state.page,
+            page_size: state.pageSize
+        });
+
+        const filters = {
+            event_type: element("eventType").value,
+            outcome: element("outcome").value,
+            start_date: element("startDate").value,
+            end_date: element("endDate").value
+        };
+
+        for (const [key, value] of Object.entries(filters)) {
+            if (value) {
+                params.set(
+                    key,
+                    key.endsWith("_date")
+                        ? new Date(value).toISOString()
+                        : value
+                );
+            }
+        }
+
+        element("message").textContent = "Loading audit events...";
+
+        try {
+            const response = await fetch(
+                "/admin/audit-events?" + params.toString(),
+                { credentials: "same-origin" }
+            );
+
+            if (response.status === 401 || response.status === 403) {
+                element("message").textContent =
+                    "Administrator authentication is required.";
+                return;
+            }
+
+            if (!response.ok) {
+                throw new Error("Audit records are temporarily unavailable.");
+            }
+
+            const data = await response.json();
+            state.total = data.total;
+
+            renderRows(data.items);
+
+            element("total").textContent = data.total;
+            element("successCount").textContent =
+                data.items.filter(item => item.outcome === "success").length;
+            element("failureCount").textContent =
+                data.items.filter(item =>
+                    ["denied", "failure"].includes(item.outcome)
+                ).length;
+
+            element("pageInfo").textContent =
+                `Page ${data.page} · ${data.total} matching events`;
+
+            element("previous").disabled = state.page <= 1;
+            element("next").disabled =
+                state.page * state.pageSize >= state.total;
+
+            element("message").textContent =
+                `Showing ${data.items.length} events on this page.`;
+        } catch (error) {
+            element("message").textContent = error.message;
+        }
+    }
+
+    element("filters").addEventListener("submit", event => {
+        event.preventDefault();
+        state.page = 1;
+        loadEvents();
+    });
+
+    element("previous").addEventListener("click", () => {
+        if (state.page > 1) {
+            state.page--;
+            loadEvents();
+        }
+    });
+
+    element("next").addEventListener("click", () => {
+        if (state.page * state.pageSize < state.total) {
+            state.page++;
+            loadEvents();
+        }
+    });
+
+    loadEvents();
+</script>
+</body>
+</html>

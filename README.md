@@ -27,8 +27,10 @@ role-based access control (RBAC), token validation and security audit logging.
 
 ## Implementation status
 
-This is an actively developed local IAM lab. Browser-based end-to-end SSO
-verification and additional identity lifecycle features are planned.
+This is an actively developed IAM engineering lab. The Keycloak-to-FastAPI
+browser-based OIDC login flow has been manually verified in GitHub Codespaces,
+including the authorization callback, application session, administrator
+dashboard and paginated audit API.
 
 ## Architecture
 
@@ -49,6 +51,23 @@ flowchart TD
 
 
 ```
+
+## Codespaces networking
+
+The lab separates public browser-facing Keycloak URLs from internal
+backend-to-Keycloak URLs:
+
+- `KEYCLOAK_BASE_URL`: public Keycloak URL used as the OIDC issuer and browser
+  authorization endpoint.
+- `KEYCLOAK_INTERNAL_URL`: internal Keycloak URL used by FastAPI for discovery
+  metadata and JWKS retrieval.
+- `APP_BASE_URL`: public FastAPI URL used to construct the OIDC callback URI.
+
+For local development, the internal Keycloak URL defaults to
+`http://localhost:8080`. In GitHub Codespaces, the public Keycloak hostname
+is configured through the local environment file. Keycloak's dynamic
+backchannel setting allows backend token and JWKS requests to use the internal
+endpoint while browser authorization uses the public HTTPS endpoint.
 
 ## Authentication and authorization flow
 
@@ -81,6 +100,8 @@ flowchart TD
 | `/me` | Authenticated user profile |
 | `/employee` | Employee or IAM administrator |
 | `/admin` | IAM administrator only |
+| `/admin/audit-dashboard` | IAM administrator only; HTML audit dashboard |
+| `/admin/audit-events` | IAM administrator only; filtered and paginated audit records |
 | `/auth/logout` | Clears local application session |
 
 ## Security controls
@@ -95,6 +116,13 @@ flowchart TD
 - PostgreSQL-backed audit persistence in a dedicated `iam_audit` database.
 - UTC event timestamps and indexed audit event fields for querying.
 - Local environment files and generated lab credentials excluded from Git.
+
+## Verification
+
+- Browser login through Keycloak was manually verified in GitHub Codespaces.
+- The OIDC callback completed successfully and created an application session.
+- The administrator audit dashboard and paginated audit API returned HTTP 200.
+- Automated regression suite: **22 tests passed**.
 
 ## Known limitations and future improvements
 

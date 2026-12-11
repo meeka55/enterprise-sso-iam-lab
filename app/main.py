@@ -1,11 +1,15 @@
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import RedirectResponse, JSONResponse
+from datetime import datetime
+from pathlib import Path
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import RedirectResponse, JSONResponse, HTMLResponse
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import settings
 from app.oidc import oauth
 from app.security import verify_access_token
 from app.audit import record_audit_event
+
+from app.audit_reader import get_audit_events
 
 if not settings.SESSION_SECRET:
     raise RuntimeError("SESSION_SECRET must be configured.")
@@ -166,6 +170,55 @@ async def admin_area(request: Request):
     require_role(user, "iam-admin")
     return {"message": "IAM administrator access granted"}
 
+
+
+@app.get("/admin/audit-dashboard", response_class=HTMLResponse)
+async def admin_audit_dashboard(request: Request):
+    user = current_user(request)
+    require_role(user, "iam-admin")
+
+    dashboard_path = (
+        Path(__file__).parent / "templates" / "audit_dashboard.html"
+    )
+
+    return HTMLResponse(
+        content=dashboard_path.read_text(encoding="utf-8")
+    )
+
+
+@app.get("/admin/audit-events")
+async def admin_audit_events(
+    request: Request,
+    event_type: str | None = None,
+    outcome: str | None = None,
+    start_date: datetime | None = None,
+    end_date: datetime | None = None,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+):
+    user = current_user(request)
+    require_role(user, "iam-admin")
+
+    if start_date and end_date and start_date > end_date:
+        raise HTTPException(
+            status_code=400,
+            detail="start_date must be before or equal to end_date",
+        )
+
+    try:
+        return get_audit_events(
+            event_type=event_type,
+            outcome=outcome,
+            start_date=start_date,
+            end_date=end_date,
+            page=page,
+            page_size=page_size,
+        )
+    except Exception:
+        raise HTTPException(
+            status_code=503,
+            detail="Audit records are temporarily unavailable",
+        )
 
 @app.get("/auth/logout")
 async def logout(request: Request):

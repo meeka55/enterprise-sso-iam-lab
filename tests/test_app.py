@@ -137,3 +137,128 @@ def test_audit_events_record_authentication_and_authorization(caplog):
     assert all("token" not in event for event in events)
 
     clear_session()
+
+
+def test_audit_endpoint_requires_authentication():
+    clear_session()
+
+    response = client.get("/admin/audit-events")
+
+    assert response.status_code == 401
+
+
+def test_employee_cannot_access_audit_endpoint():
+    set_user_session({
+        "username": "bob.employee",
+        "roles": ["employee"],
+    })
+
+    response = client.get("/admin/audit-events")
+
+    assert response.status_code == 403
+    clear_session()
+
+
+def test_admin_can_access_audit_endpoint(monkeypatch):
+    set_user_session({
+        "username": "alice.admin",
+        "roles": ["iam-admin"],
+    })
+
+    expected = {
+        "items": [],
+        "total": 0,
+        "page": 1,
+        "page_size": 20,
+    }
+
+    monkeypatch.setattr(
+        "app.main.get_audit_events",
+        lambda **kwargs: expected,
+    )
+
+    response = client.get("/admin/audit-events")
+
+    assert response.status_code == 200
+    assert response.json() == expected
+
+    clear_session()
+
+
+def test_audit_endpoint_rejects_invalid_date_range():
+    set_user_session({
+        "username": "alice.admin",
+        "roles": ["iam-admin"],
+    })
+
+    response = client.get(
+        "/admin/audit-events",
+        params={
+            "start_date": "2026-12-09T12:00:00Z",
+            "end_date": "2026-12-01T12:00:00Z",
+        },
+    )
+
+    assert response.status_code == 400
+    clear_session()
+
+
+def test_audit_endpoint_handles_database_failure(monkeypatch):
+    set_user_session({
+        "username": "alice.admin",
+        "roles": ["iam-admin"],
+    })
+
+    def fail_query(**kwargs):
+        raise RuntimeError("Database connection details")
+
+    monkeypatch.setattr(
+        "app.main.get_audit_events",
+        fail_query,
+    )
+
+    response = client.get("/admin/audit-events")
+
+    assert response.status_code == 503
+    assert response.json() == {
+        "detail": "Audit records are temporarily unavailable"
+    }
+    assert "Database connection details" not in response.text
+
+    clear_session()
+
+
+def test_audit_dashboard_requires_authentication():
+    clear_session()
+
+    response = client.get("/admin/audit-dashboard")
+
+    assert response.status_code == 401
+
+
+def test_employee_cannot_access_audit_dashboard():
+    set_user_session({
+        "username": "bob.employee",
+        "roles": ["employee"],
+    })
+
+    response = client.get("/admin/audit-dashboard")
+
+    assert response.status_code == 403
+    clear_session()
+
+
+def test_admin_can_access_audit_dashboard():
+    set_user_session({
+        "username": "alice.admin",
+        "roles": ["iam-admin"],
+    })
+
+    response = client.get("/admin/audit-dashboard")
+
+    assert response.status_code == 200
+    assert "IAM Audit Dashboard" in response.text
+    assert "Recent audit events" in response.text
+    assert "Apply filters" in response.text
+
+    clear_session()

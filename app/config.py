@@ -12,6 +12,10 @@ class Settings:
         "KEYCLOAK_BASE_URL",
         "http://localhost:8080",
     )
+    KEYCLOAK_INTERNAL_URL = os.getenv(
+        "KEYCLOAK_INTERNAL_URL",
+        "http://localhost:8080",
+    ).rstrip("/")
     KEYCLOAK_REALM = os.getenv(
         "KEYCLOAK_REALM",
         "enterprise-iam",
@@ -37,6 +41,13 @@ class Settings:
     def issuer(self):
         return (
             f"{self.KEYCLOAK_BASE_URL}/realms/"
+            f"{self.KEYCLOAK_REALM}"
+        )
+
+    @property
+    def internal_issuer(self):
+        return (
+            f"{self.KEYCLOAK_INTERNAL_URL}/realms/"
             f"{self.KEYCLOAK_REALM}"
         )
 

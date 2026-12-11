@@ -3,7 +3,7 @@ from jwt import PyJWKClient
 
 from app.config import settings
 
-JWKS_URL = f"{settings.issuer}/protocol/openid-connect/certs"
+JWKS_URL = f"{settings.internal_issuer}/protocol/openid-connect/certs"
 
 jwks_client = PyJWKClient(
     JWKS_URL,

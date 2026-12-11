@@ -9,7 +9,7 @@ oauth.register(
     client_id=settings.OIDC_CLIENT_ID,
     client_secret=settings.OIDC_CLIENT_SECRET or None,
     server_metadata_url=(
-        f"{settings.issuer}/.well-known/openid-configuration"
+        f"{settings.internal_issuer}/.well-known/openid-configuration"
     ),
     client_kwargs={
         "scope": "openid profile email",
