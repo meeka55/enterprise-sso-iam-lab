@@ -4,222 +4,419 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>IAM Audit Dashboard</title>
+
     <style>
         :root {
             color-scheme: dark;
-            --bg: #0b1120;
-            --panel: #141e30;
-            --border: #29374d;
-            --text: #e7edf7;
-            --muted: #91a0b7;
+            --background: #0b1120;
+            --surface: #151e30;
+            --surface-light: #1d2a40;
+            --border: #2b3a52;
+            --text: #e5eaf3;
+            --muted: #9aa9bd;
             --accent: #60a5fa;
-            --green: #34d399;
-            --red: #fb7185;
+            --success: #34d399;
+            --danger: #fb7185;
+            --warning: #fbbf24;
         }
 
-        * { box-sizing: border-box; }
+        * {
+            box-sizing: border-box;
+        }
 
         body {
             margin: 0;
             padding: 32px;
-            background: var(--bg);
+            background: var(--background);
             color: var(--text);
-            font-family: Inter, system-ui, sans-serif;
+            font-family: Inter, Arial, sans-serif;
         }
 
-        main { max-width: 1200px; margin: auto; }
+        main {
+            max-width: 1250px;
+            margin: 0 auto;
+        }
 
         header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 16px;
+            gap: 20px;
+            flex-wrap: wrap;
             margin-bottom: 28px;
         }
 
-        h1 { margin: 0; font-size: 26px; }
-        .subtitle { color: var(--muted); margin-top: 7px; }
+        h1 {
+            margin: 0;
+            font-size: 28px;
+        }
 
-        .admin-label {
+        .subtitle {
+            margin-top: 8px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .header-label {
+            padding: 9px 14px;
             border: 1px solid var(--border);
-            border-radius: 20px;
-            padding: 8px 13px;
-            color: var(--green);
-            font-size: 12px;
+            border-radius: 8px;
+            color: var(--accent);
+            font-size: 13px;
         }
 
         .stats {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 16px;
-            margin-bottom: 22px;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 24px;
         }
 
-        .card, .panel {
-            background: var(--panel);
+        .card {
+            background: var(--surface);
             border: 1px solid var(--border);
             border-radius: 12px;
+            padding: 22px;
         }
 
-        .card { padding: 20px; }
-        .card p { color: var(--muted); margin: 0 0 12px; }
-        .card strong { font-size: 28px; }
+        .stat-label {
+            color: var(--muted);
+            font-size: 13px;
+        }
 
-        .panel { padding: 22px; margin-bottom: 20px; }
+        .stat-value {
+            margin-top: 12px;
+            font-size: 30px;
+            font-weight: 700;
+        }
 
-        h2 { font-size: 17px; margin: 0 0 18px; }
+        .success-value {
+            color: var(--success);
+        }
 
-        .filters {
+        .failure-value {
+            color: var(--danger);
+        }
+
+        .section-title {
+            margin: 0 0 18px;
+            font-size: 17px;
+        }
+
+        form {
             display: grid;
-            grid-template-columns: repeat(4, 1fr) auto;
-            gap: 12px;
+            grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+            gap: 14px;
+            align-items: end;
         }
 
-        input, select, button {
+        label {
+            display: block;
+            margin-bottom: 7px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        input,
+        select {
+            width: 100%;
             min-width: 0;
             padding: 11px;
-            border-radius: 7px;
             border: 1px solid var(--border);
-            background: #0d1728;
+            border-radius: 7px;
+            background: var(--surface-light);
             color: var(--text);
+            font-size: 13px;
         }
 
         button {
+            padding: 11px 16px;
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            background: var(--surface-light);
+            color: var(--text);
             cursor: pointer;
-            background: #1d4ed8;
-            border-color: #1d4ed8;
+            font-size: 13px;
         }
 
-        button:disabled { opacity: .4; cursor: not-allowed; }
+        button:hover:not(:disabled) {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
 
-        .table-wrap { overflow-x: auto; }
+        button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .primary-button {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: white;
+        }
+
+        .primary-button:hover:not(:disabled) {
+            background: #1d4ed8;
+            color: white;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
 
         table {
             width: 100%;
             border-collapse: collapse;
             text-align: left;
-            font-size: 13px;
-        }
-
-        th, td {
-            padding: 14px 12px;
-            border-bottom: 1px solid var(--border);
             white-space: nowrap;
         }
 
-        th { color: var(--muted); font-weight: 500; }
+        th,
+        td {
+            padding: 15px 14px;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+        }
+
+        th {
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        td {
+            color: var(--text);
+        }
+
+        tbody tr:hover {
+            background: var(--surface-light);
+        }
 
         .status {
             display: inline-block;
             padding: 5px 9px;
             border-radius: 20px;
             font-size: 11px;
+            font-weight: 600;
         }
 
-        .success { color: var(--green); background: #064e3b55; }
-        .denied, .failure { color: var(--red); background: #7f1d1d55; }
+        .status.success {
+            background: rgba(52, 211, 153, 0.12);
+            color: var(--success);
+        }
+
+        .status.denied,
+        .status.failure {
+            background: rgba(251, 113, 133, 0.12);
+            color: var(--danger);
+        }
 
         .pagination {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 12px;
-            margin-top: 18px;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .pagination span {
             color: var(--muted);
             font-size: 13px;
         }
 
-        .pagination div { display: flex; gap: 8px; }
+        .pagination div {
+            display: flex;
+            gap: 10px;
+        }
 
-        #message { color: var(--muted); margin-top: 12px; }
+        #message {
+            min-height: 20px;
+            margin-top: 16px;
+            color: var(--muted);
+            font-size: 13px;
+        }
 
-        @media (max-width: 760px) {
-            body { padding: 18px; }
-            .stats { grid-template-columns: 1fr; }
-            .filters { grid-template-columns: 1fr 1fr; }
-            header { align-items: flex-start; }
+        .section {
+            margin-bottom: 24px;
+        }
+
+        @media (max-width: 900px) {
+            form {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 550px) {
+            body {
+                padding: 18px;
+            }
+
+            form {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 23px;
+            }
         }
     </style>
 </head>
+
 <body>
 <main>
+
     <header>
         <div>
             <h1>IAM Audit Dashboard</h1>
-            <div class="subtitle">Identity and access activity monitoring</div>
+            <div class="subtitle">
+                Enterprise Identity and Access Management · Audit Monitoring
+            </div>
         </div>
-        <div class="admin-label">IAM ADMINISTRATOR</div>
+
+        <div class="header-label">
+            IAM ADMINISTRATOR
+        </div>
     </header>
 
     <section class="stats">
+
         <div class="card">
-            <p>Matching events</p>
-            <strong id="total">—</strong>
+            <div class="stat-label">Matching audit events</div>
+            <div class="stat-value" id="total">0</div>
         </div>
+
         <div class="card">
-            <p>Successful events</p>
-            <strong id="successCount">—</strong>
+            <div class="stat-label">Successful events</div>
+            <div class="stat-value success-value" id="successCount">0</div>
         </div>
+
         <div class="card">
-            <p>Denied / failed events</p>
-            <strong id="failureCount">—</strong>
+            <div class="stat-label">Denied / failed events</div>
+            <div class="stat-value failure-value" id="failureCount">0</div>
         </div>
+
     </section>
 
-    <section class="panel">
-        <h2>Filter audit events</h2>
-        <form id="filters" class="filters">
-            <select id="eventType">
-                <option value="">All event types</option>
-                <option value="authentication">Authentication</option>
-                <option value="authorization">Authorization</option>
-            </select>
-            <select id="outcome">
-                <option value="">All outcomes</option>
-                <option value="success">Success</option>
-                <option value="denied">Denied</option>
-                <option value="failure">Failure</option>
-            </select>
-            <input id="startDate" type="datetime-local" aria-label="Start date">
-            <input id="endDate" type="datetime-local" aria-label="End date">
-            <button type="submit">Apply filters</button>
+    <section class="card section">
+
+        <h2 class="section-title">Recent Audit Events</h2>
+
+        <form id="filters">
+
+            <div>
+                <label for="eventType">Event type</label>
+                <select id="eventType">
+                    <option value="">All event types</option>
+                    <option value="authentication">Authentication</option>
+                    <option value="authorization">Authorization</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="outcome">Outcome</label>
+                <select id="outcome">
+                    <option value="">All outcomes</option>
+                    <option value="success">Success</option>
+                    <option value="denied">Denied</option>
+                    <option value="failure">Failure</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="startDate">Start date</label>
+                <input type="datetime-local" id="startDate">
+            </div>
+
+            <div>
+                <label for="endDate">End date</label>
+                <input type="datetime-local" id="endDate">
+            </div>
+
+            <button class="primary-button" type="submit">
+                Apply filters
+            </button>
+
         </form>
-        <p id="message" role="status">Loading audit events...</p>
+
     </section>
 
-    <section class="panel">
-        <h2>Recent audit events</h2>
-        <div class="table-wrap">
+    <section class="card">
+
+        <h2 class="section-title">Recent audit events</h2>
+
+        <div class="table-wrapper">
             <table>
                 <thead>
                     <tr>
                         <th>ID</th>
                         <th>Timestamp (UTC)</th>
-                        <th>Event</th>
+                        <th>Event type</th>
                         <th>Outcome</th>
                         <th>Action</th>
                         <th>Role</th>
                     </tr>
                 </thead>
+
                 <tbody id="events">
-                    <tr><td colspan="6">Loading...</td></tr>
+                    <tr>
+                        <td colspan="6">Loading audit events...</td>
+                    </tr>
                 </tbody>
             </table>
         </div>
+
         <div class="pagination">
+
             <span id="pageInfo">Page 1</span>
+
             <div>
-                <button id="previous" type="button" disabled>Previous</button>
-                <button id="next" type="button" disabled>Next</button>
+                <button id="previous" type="button" disabled>
+                    Previous
+                </button>
+
+                <button id="next" type="button" disabled>
+                    Next
+                </button>
             </div>
+
         </div>
+
+        <div id="message" role="status" aria-live="polite">
+            Loading audit events...
+        </div>
+
     </section>
+
 </main>
 
 <script>
-    const state = { page: 1, pageSize: 20, total: 0 };
+    const state = {
+        page: 1,
+        pageSize: 20,
+        total: 0,
+        snapshotId: null,
+        isLoading: false
+    };
 
     const element = id => document.getElementById(id);
+
+    function setLoading(isLoading) {
+        state.isLoading = isLoading;
+
+        element("filters").querySelectorAll("button, input, select").forEach(control => {
+            control.disabled = isLoading;
+        });
+
+        element("previous").disabled =
+            isLoading || state.page <= 1;
+
+        element("next").disabled =
+            isLoading || state.page * state.pageSize >= state.total;
+    }
 
     function cell(value) {
         const td = document.createElement("td");
@@ -234,6 +431,7 @@
         if (!items.length) {
             const row = document.createElement("tr");
             const td = cell("No audit events found.");
+
             td.colSpan = 6;
             row.appendChild(td);
             tbody.appendChild(row);
@@ -242,31 +440,49 @@
 
         for (const item of items) {
             const row = document.createElement("tr");
+
             row.appendChild(cell(item.id));
             row.appendChild(cell(item.timestamp));
             row.appendChild(cell(item.event_type));
 
             const outcome = document.createElement("td");
             const badge = document.createElement("span");
+
             badge.className = "status " + (
                 ["success", "denied", "failure"].includes(item.outcome)
-                    ? item.outcome : ""
+                    ? item.outcome
+                    : ""
             );
-            badge.textContent = item.outcome;
+
+            badge.textContent = item.outcome ?? "—";
             outcome.appendChild(badge);
             row.appendChild(outcome);
 
             row.appendChild(cell(item.action));
             row.appendChild(cell(item.role));
+
             tbody.appendChild(row);
         }
     }
 
-    async function loadEvents() {
+    async function loadEvents({
+        page = state.page,
+        snapshotId = state.snapshotId
+    } = {}) {
+        // Ignore duplicate calls while a request is already in progress.
+        if (state.isLoading) {
+            return;
+        }
+
         const params = new URLSearchParams({
-            page: state.page,
-            page_size: state.pageSize
+            page: String(page),
+            page_size: String(state.pageSize)
         });
+
+        // Keep the same audit snapshot while navigating pages.
+        if (snapshotId !== null) {
+            params.set("snapshot_id", String(snapshotId));
+        }
 
         const filters = {
             event_type: element("eventType").value,
@@ -286,12 +502,15 @@
             }
         }
 
+        setLoading(true);
         element("message").textContent = "Loading audit events...";
 
         try {
             const response = await fetch(
                 "/admin/audit-events?" + params.toString(),
-                { credentials: "same-origin" }
+                {
+                    credentials: "same-origin"
+                }
             );
 
             if (response.status === 401 || response.status === 403) {
@@ -301,57 +520,83 @@
             }
 
             if (!response.ok) {
-                throw new Error("Audit records are temporarily unavailable.");
+                throw new Error(
+                    "Audit records are temporarily unavailable."
+                );
             }
 
             const data = await response.json();
+
+            // Commit page and snapshot only after a successful response.
+            state.page = data.page;
             state.total = data.total;
+            state.snapshotId = data.snapshot_id;
 
             renderRows(data.items);
 
             element("total").textContent = data.total;
             element("successCount").textContent =
-                data.items.filter(item => item.outcome === "success").length;
+                data.summary.success;
             element("failureCount").textContent =
-                data.items.filter(item =>
-                    ["denied", "failure"].includes(item.outcome)
-                ).length;
+                data.summary.denied_or_failure;
 
             element("pageInfo").textContent =
                 `Page ${data.page} · ${data.total} matching events`;
 
-            element("previous").disabled = state.page <= 1;
-            element("next").disabled =
-                state.page * state.pageSize >= state.total;
-
             element("message").textContent =
                 `Showing ${data.items.length} events on this page.`;
+
         } catch (error) {
-            element("message").textContent = error.message;
+            // The last successfully displayed page and snapshot remain intact.
+            element("message").textContent =
+                error instanceof Error
+                    ? error.message
+                    : "Unable to load audit events.";
+        } finally {
+            setLoading(false);
         }
     }
 
+    // Changing filters starts a fresh snapshot from page one.
     element("filters").addEventListener("submit", event => {
         event.preventDefault();
-        state.page = 1;
-        loadEvents();
+
+        if (state.isLoading) {
+            return;
+        }
+
+        loadEvents({
+            page: 1,
+            snapshotId: null
+        });
     });
 
+    // Previous page retains the current snapshot.
     element("previous").addEventListener("click", () => {
-        if (state.page > 1) {
-            state.page--;
-            loadEvents();
+        if (!state.isLoading && state.page > 1) {
+            loadEvents({
+                page: state.page - 1,
+                snapshotId: state.snapshotId
+            });
         }
     });
 
+    // Next page retains the current snapshot.
     element("next").addEventListener("click", () => {
-        if (state.page * state.pageSize < state.total) {
-            state.page++;
-            loadEvents();
+        if (
+            !state.isLoading &&
+            state.page * state.pageSize < state.total
+        ) {
+            loadEvents({
+                page: state.page + 1,
+                snapshotId: state.snapshotId
+            });
         }
     });
 
+    // Initial dashboard load.
     loadEvents();
 </script>
+
 </body>
 </html>

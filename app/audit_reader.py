@@ -1,3 +1,4 @@
+
 from datetime import datetime
 
 from app.database import get_audit_connection
@@ -10,6 +11,7 @@ def get_audit_events(
     end_date: datetime | None = None,
     page: int = 1,
     page_size: int = 20,
+    snapshot_id: int | None = None,
 ) -> dict:
     filters = []
     params = []
@@ -30,25 +32,40 @@ def get_audit_events(
         filters.append("event_timestamp <= %s")
         params.append(end_date)
 
-    where_clause = (
-        f"WHERE {' AND '.join(filters)}"
-        if filters
-        else ""
-    )
-
     offset = (page - 1) * page_size
 
     with get_audit_connection() as conn:
         with conn.cursor() as cur:
+            if snapshot_id is None:
+                cur.execute(
+                    "SELECT COALESCE(MAX(id), 0) FROM audit_events"
+                )
+                snapshot_id = cur.fetchone()[0]
+
+            filters.append("id <= %s")
+            params.append(snapshot_id)
+
+            where_clause = (
+                f"WHERE {' AND '.join(filters)}"
+            )
+
             cur.execute(
                 f"""
-                SELECT COUNT(*)
+                SELECT
+                    COUNT(*),
+                    COUNT(*) FILTER (
+                        WHERE outcome = 'success'
+                    ),
+                    COUNT(*) FILTER (
+                        WHERE outcome IN ('denied', 'failure')
+                    )
                 FROM audit_events
                 {where_clause}
                 """,
                 params,
             )
-            total = cur.fetchone()[0]
+
+            total, success, denied_or_failure = cur.fetchone()
 
             cur.execute(
                 f"""
@@ -86,6 +103,11 @@ def get_audit_events(
             for row in rows
         ],
         "total": total,
+        "summary": {
+            "success": success,
+            "denied_or_failure": denied_or_failure,
+        },
+        "snapshot_id": snapshot_id,
         "page": page,
         "page_size": page_size,
     }
